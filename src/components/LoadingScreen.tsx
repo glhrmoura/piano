@@ -4,8 +4,8 @@ interface LoadingScreenProps {
   ready: boolean;
 }
 
-const WHITE_KEYS = 7;
-const BLACK_KEY_SLOTS = [0, 1, 3, 4, 5];
+const ELEMENT_ID = 'loading-screen';
+const HIDDEN_CLASS = 'loading-screen-hidden';
 const MIN_DURATION = 2000;
 const FALLBACK_DELAY = 15000;
 const FADE_DURATION = 700;
@@ -13,7 +13,6 @@ const FADE_DURATION = 700;
 export const LoadingScreen: React.FC<LoadingScreenProps> = ({ ready }) => {
   const [timedOut, setTimedOut] = useState(false);
   const [minElapsed, setMinElapsed] = useState(false);
-  const [mounted, setMounted] = useState(true);
   const hidden = (ready && minElapsed) || timedOut;
 
   useEffect(() => {
@@ -29,36 +28,14 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ ready }) => {
 
   useEffect(() => {
     if (!hidden) return;
-    const timer = window.setTimeout(() => setMounted(false), FADE_DURATION);
+
+    const element = document.getElementById(ELEMENT_ID);
+    if (!element) return;
+
+    element.classList.add(HIDDEN_CLASS);
+    const timer = window.setTimeout(() => element.remove(), FADE_DURATION);
     return () => window.clearTimeout(timer);
   }, [hidden]);
 
-  if (!mounted) return null;
-
-  return (
-    <div
-      className={`loading-screen ${hidden ? 'loading-screen-hidden' : ''}`}
-      role="status"
-      aria-live="polite"
-      aria-label="Loading piano"
-    >
-      <div className="loading-keys" aria-hidden="true">
-        {Array.from({ length: WHITE_KEYS }, (_, index) => (
-          <span
-            key={`white-${index}`}
-            className="loading-key-white"
-            style={{ animationDelay: `${index * 0.11}s` }}
-          />
-        ))}
-        {BLACK_KEY_SLOTS.map((slot) => (
-          <span
-            key={`black-${slot}`}
-            className="loading-key-black"
-            style={{ left: `calc(${slot + 1} * (var(--loading-key-width) + var(--loading-key-gap)) - var(--loading-key-gap) / 2)` }}
-          />
-        ))}
-      </div>
-      <span className="loading-felt" aria-hidden="true" />
-    </div>
-  );
+  return null;
 };

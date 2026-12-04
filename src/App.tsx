@@ -4,9 +4,9 @@ import '@/index.css';
 
 const App: React.FC = () => {
   return (
-    <div className="App">
+    <main className="App">
       <Piano />
-    </div>
+    </main>
   );
 };
 

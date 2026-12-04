@@ -1,6 +1,28 @@
 import React from 'react';
 import { Minimap } from '@/components/Minimap';
 
+interface ChevronProps {
+  direction: 'left' | 'right';
+}
+
+const Chevron: React.FC<ChevronProps> = ({ direction }) => (
+  <svg
+    viewBox="0 0 24 24"
+    width="1em"
+    height="1em"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="3.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+    style={direction === 'right' ? { transform: 'scaleX(-1)' } : undefined}
+  >
+    <path d="M15.5 4.5 8 12l7.5 7.5" />
+  </svg>
+);
+
 interface DashboardProps {
   onPrevious: () => void;
   onNext: () => void;
@@ -21,7 +43,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           className="nav-button flex aspect-square h-full flex-shrink-0 cursor-pointer items-center justify-center outline-none text-[max(1.6vw,1.6vh)]"
           onClick={onPrevious}
         >
-          <i className="fas fa-chevron-left"></i>
+          <Chevron direction="left" />
         </button>
         <div className="minimap-shell">
           <Minimap keyboardRef={keyboardRef} />
@@ -32,7 +54,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           className="nav-button flex aspect-square h-full flex-shrink-0 cursor-pointer items-center justify-center outline-none text-[max(1.6vw,1.6vh)]"
           onClick={onNext}
         >
-          <i className="fas fa-chevron-right"></i>
+          <Chevron direction="right" />
         </button>
       </div>
     </div>
