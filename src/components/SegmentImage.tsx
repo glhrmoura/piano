@@ -24,7 +24,6 @@ export const SegmentImage: React.FC<SegmentImageProps> = ({ segment, onLoad }) =
       aria-hidden="true"
       draggable={false}
       decoding="async"
-      fetchPriority="high"
       onLoad={handleLoad}
       className="pointer-events-none absolute top-0 h-full select-none"
       style={{
