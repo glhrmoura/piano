@@ -1,9 +1,7 @@
-import { useRef, useEffect, useCallback, useState, forwardRef } from 'react';
+import { lazy, Suspense, useRef, useEffect, useCallback, useState, forwardRef } from 'react';
 import type { MutableRefObject, PointerEvent as ReactPointerEvent } from 'react';
-import { RiveFile, RuntimeLoader, type Rive } from '@rive-app/canvas-lite';
-import riveWasmUrl from '@rive-app/canvas-lite/rive.wasm?url';
+import type { Rive, RiveFile } from '@rive-app/canvas-lite';
 import { PianoKey } from '@/components/PianoKey';
-import { RiveSegmentCanvas } from '@/components/RiveSegmentCanvas';
 import { SegmentImage } from '@/components/SegmentImage';
 import { useActiveSegments } from '@/hooks/use-active-segments';
 import { useRiveActivation } from '@/hooks/use-rive-activation';
@@ -28,7 +26,7 @@ interface StageSize {
 
 const ASPECT_RATIO = STAGE_WIDTH / STAGE_HEIGHT;
 
-RuntimeLoader.setWasmUrl(riveWasmUrl);
+const RiveSegmentCanvas = lazy(() => import('@/components/RiveSegmentCanvas'));
 
 const noteAt = (x: number, y: number) => {
   const element = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-note]');
@@ -65,11 +63,13 @@ export const Keyboard = forwardRef<HTMLDivElement, KeyboardProps>(({ onPlay, onR
     let active = true;
     let file: RiveFile | null = null;
 
-    fetch('/piano.riv')
-      .then((response) => response.arrayBuffer())
-      .then((buffer) => {
+    Promise.all([
+      import('@/utils/rive-runtime'),
+      fetch('/piano.riv').then((response) => response.arrayBuffer()),
+    ])
+      .then(([runtime, buffer]) => {
         if (!active) return;
-        file = new RiveFile({ buffer, enableRiveAssetCDN: false });
+        file = new runtime.RiveFile({ buffer, enableRiveAssetCDN: false });
         return file.init().then(() => {
           if (active && file) setRiveFile(file);
         });
@@ -286,15 +286,19 @@ export const Keyboard = forwardRef<HTMLDivElement, KeyboardProps>(({ onPlay, onR
         {stage.width > 0 && activeSegments.filter((segment) => !drawnIds.has(segment.id)).map((segment) => (
           <SegmentImage key={`image-${segment.id}`} segment={segment} onLoad={handleImageLoad} />
         ))}
-        {live && riveFile && stage.width > 0 && activeSegments.map((segment) => (
-          <RiveSegmentCanvas
-            key={segment.id}
-            segment={segment}
-            riveFile={riveFile}
-            stageWidth={stage.width}
-            onReady={handleRiveReady}
-          />
-        ))}
+        {live && riveFile && stage.width > 0 && (
+          <Suspense fallback={null}>
+            {activeSegments.map((segment) => (
+              <RiveSegmentCanvas
+                key={segment.id}
+                segment={segment}
+                riveFile={riveFile}
+                stageWidth={stage.width}
+                onReady={handleRiveReady}
+              />
+            ))}
+          </Suspense>
+        )}
         {PIANO_KEYS_BY_LAYER.map((pianoKey) => (
           <PianoKey
             key={pianoKey.note}

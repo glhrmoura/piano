@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Alignment, Fit, Layout, Rive, type RiveFile } from '@rive-app/canvas-lite';
+import { Alignment, Fit, Layout, Rive, type RiveFile } from '@/utils/rive-runtime';
 import { STAGE_WIDTH, type RiveSegment } from '@/utils/pianoLayout';
 
 interface RiveSegmentCanvasProps {
@@ -28,7 +28,7 @@ const applyLayout = (rive: Rive, segment: RiveSegment, stageWidth: number) => {
   });
 };
 
-export const RiveSegmentCanvas: React.FC<RiveSegmentCanvasProps> = ({
+const RiveSegmentCanvas: React.FC<RiveSegmentCanvasProps> = ({
   segment,
   riveFile,
   stageWidth,
@@ -92,3 +92,5 @@ export const RiveSegmentCanvas: React.FC<RiveSegmentCanvasProps> = ({
     />
   );
 };
+
+export default RiveSegmentCanvas;
