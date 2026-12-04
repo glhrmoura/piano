@@ -1,0 +1,8 @@
+# Piano
+
+> A full 88-key piano that plays in the browser, with interactive keys and recorded piano sounds.
+
+Piano renders a complete keyboard from A0 to C8. Keys can be played with the mouse, touch or the computer keyboard, and a minimap at the top scrolls the keyboard to any octave.
+
+- [Piano](https://glhrmoura-piano.netlify.app/): the playable keyboard
+- [Source code](https://github.com/glhrmoura/piano): the project repository
