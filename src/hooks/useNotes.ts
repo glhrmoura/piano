@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import { Howl, Howler } from 'howler';
 import { isIOS, unlockAudio } from '@/utils/audio';
 
@@ -32,7 +32,7 @@ const createNote = (note: string): Howl => {
   });
 };
 
-export const useNotes = (enabled: boolean) => {
+export const useNotes = () => {
   const notesRef = useRef<NotesType>({});
   const warmedRef = useRef(false);
   const lastIdsRef = useRef<Record<string, number>>({});
@@ -64,27 +64,6 @@ export const useNotes = (enabled: boolean) => {
       }, Math.floor(index / 10) * 40);
     });
   }, [getNote]);
-
-  useEffect(() => {
-    if (!enabled) return;
-
-    if (!isIOS()) {
-      const idle = window.requestIdleCallback
-        ?? ((callback: IdleRequestCallback) => window.setTimeout(callback, 1));
-
-      const idleId = idle(() => {
-        preloadAll();
-      });
-
-      return () => {
-        if (typeof window.cancelIdleCallback === 'function') {
-          window.cancelIdleCallback(idleId as number);
-        } else {
-          window.clearTimeout(idleId as number);
-        }
-      };
-    }
-  }, [enabled, preloadAll]);
 
   const playNote = useCallback((note: string) => {
     unlockAudio();

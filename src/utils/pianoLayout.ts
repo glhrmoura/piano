@@ -58,6 +58,7 @@ export interface RiveSegment {
   artboardTop: number;
   artboardWidth: number;
   artboardHeight: number;
+  image: string;
   clipPath?: string;
 }
 
@@ -83,7 +84,7 @@ const whiteIndexOfC = (octave: number) => 2 + 7 * (octave - 1);
 
 const percent = (value: number, total: number) => (value / total) * 100;
 
-const createBlock = (octave: number, left: number, right: number, clipPath?: string): RiveSegment => {
+const createBlock = (octave: number, left: number, right: number, image: string, clipPath?: string): RiveSegment => {
   const cLeft = whiteLeft(whiteIndexOfC(octave));
 
   return {
@@ -96,6 +97,7 @@ const createBlock = (octave: number, left: number, right: number, clipPath?: str
     artboardTop: 0,
     artboardWidth: ARTBOARD_WIDTH,
     artboardHeight: STAGE_HEIGHT,
+    image,
     clipPath,
   };
 };
@@ -113,6 +115,7 @@ const createSingleKey = (id: string, index: number): RiveSegment => {
     artboardTop: KEY_TOP,
     artboardWidth: WHITE_WIDTH,
     artboardHeight: WHITE_HEIGHT,
+    image: '/keyboard/key.webp',
   };
 };
 
@@ -129,11 +132,11 @@ const buildSegments = (): RiveSegment[] => {
   return [
     createSingleKey('A0', 0),
     createSingleKey('C8', lastWhiteIndex),
-    createBlock(-1, lowLeft, whiteLeft(2), lowClip),
-    createBlock(1, blockStart(1), blockStart(1) + BLOCK_WIDTH),
-    createBlock(3, blockStart(3), blockStart(3) + BLOCK_WIDTH),
-    createBlock(5, blockStart(5), blockStart(5) + BLOCK_WIDTH),
-    createBlock(7, blockStart(7), whiteLeft(lastWhiteIndex) - 1),
+    createBlock(-1, lowLeft, whiteLeft(2), '/keyboard/low.webp', lowClip),
+    createBlock(1, blockStart(1), blockStart(1) + BLOCK_WIDTH, '/keyboard/octave.webp'),
+    createBlock(3, blockStart(3), blockStart(3) + BLOCK_WIDTH, '/keyboard/octave.webp'),
+    createBlock(5, blockStart(5), blockStart(5) + BLOCK_WIDTH, '/keyboard/octave.webp'),
+    createBlock(7, blockStart(7), whiteLeft(lastWhiteIndex) - 1, '/keyboard/high.webp'),
   ];
 };
 

@@ -8,7 +8,7 @@ import { unlockAudio } from '@/utils/audio';
 export const Piano: React.FC = () => {
   const keyboardRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
-  const { playNote, preloadAll } = useNotes(ready);
+  const { playNote, preloadAll } = useNotes();
   const handleReady = useCallback(() => setReady(true), []);
 
   const handleScroll = useCallback((direction: number) => {
