@@ -441,10 +441,10 @@
     "@parcel/watcher-win32-ia32" "2.5.1"
     "@parcel/watcher-win32-x64" "2.5.1"
 
-"@rive-app/canvas@^2.55.0":
-  version "2.55.0"
-  resolved "https://registry.yarnpkg.com/@rive-app/canvas/-/canvas-2.55.0.tgz#f9cef959f0a9a90230e9d4ef6bb67721257860fe"
-  integrity sha512-iadVU3Ch/oGivBGD1aylkPe6QgjPEeT3X0HsYOT/tF8PCsvrEeM4ABBwNyzu40R//xpWq5sqG3Y6CLGclFavrw==
+"@rive-app/canvas-lite@^2.55.0":
+  version "2.57.1"
+  resolved "https://registry.yarnpkg.com/@rive-app/canvas-lite/-/canvas-lite-2.57.1.tgz#4650c9a798f44833ff7a39f4aa24dcfdd7c9aa21"
+  integrity sha512-LrvAMM4WQ/wgDO/s/C+P2qc4Hrxi81m6DkjMX84SUw4uONyXc+wXshqI4FURjbk7oXqCQXnruF87NXasCD2Qyw==
 
 "@rolldown/pluginutils@1.0.0-beta.27":
   version "1.0.0-beta.27"

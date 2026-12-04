@@ -1,10 +1,10 @@
 import React, { useEffect, useRef } from 'react';
-import { Alignment, Fit, Layout, Rive } from '@rive-app/canvas';
+import { Alignment, Fit, Layout, Rive, type RiveFile } from '@rive-app/canvas-lite';
 import { STAGE_WIDTH, type RiveSegment } from '@/utils/pianoLayout';
 
 interface RiveSegmentCanvasProps {
   segment: RiveSegment;
-  buffer: ArrayBuffer;
+  riveFile: RiveFile;
   stageWidth: number;
   onReady: (id: string, rive: Rive | null) => void;
 }
@@ -30,7 +30,7 @@ const applyLayout = (rive: Rive, segment: RiveSegment, stageWidth: number) => {
 
 export const RiveSegmentCanvas: React.FC<RiveSegmentCanvasProps> = ({
   segment,
-  buffer,
+  riveFile,
   stageWidth,
   onReady,
 }) => {
@@ -44,30 +44,34 @@ export const RiveSegmentCanvas: React.FC<RiveSegmentCanvasProps> = ({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const rive = new Rive({
-      buffer: buffer.slice(0),
-      canvas,
-      artboard: segment.artboard,
-      stateMachine: segment.stateMachine,
-      autoplay: true,
-      shouldDisableRiveListeners: true,
-      enableRiveAssetCDN: false,
-      onLoad: () => {
-        rive.volume = 0;
-        riveRef.current = rive;
-        if (stageWidthRef.current) {
-          applyLayout(rive, segment, stageWidthRef.current);
-        }
-        onReady(segment.id, rive);
-      },
-    });
+    let rive: Rive | null = null;
+    const timer = window.setTimeout(() => {
+      rive = new Rive({
+        riveFile,
+        canvas,
+        artboard: segment.artboard,
+        stateMachine: segment.stateMachine,
+        autoplay: true,
+        shouldDisableRiveListeners: true,
+        onLoad: () => {
+          if (!rive) return;
+          rive.volume = 0;
+          riveRef.current = rive;
+          if (stageWidthRef.current) {
+            applyLayout(rive, segment, stageWidthRef.current);
+          }
+          onReady(segment.id, rive);
+        },
+      });
+    }, 0);
 
     return () => {
+      window.clearTimeout(timer);
       riveRef.current = null;
       onReady(segment.id, null);
-      rive.cleanup();
+      rive?.cleanup();
     };
-  }, [buffer, segment, onReady]);
+  }, [riveFile, segment, onReady]);
 
   useEffect(() => {
     const rive = riveRef.current;
