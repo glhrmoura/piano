@@ -32,20 +32,7 @@ const createNote = (note: string): Howl => {
   });
 };
 
-const prefetchAudioFiles = async () => {
-  const batchSize = 8;
-
-  for (let index = 0; index < NOTE_NAMES.length; index += batchSize) {
-    const batch = NOTE_NAMES.slice(index, index + batchSize);
-    await Promise.all(
-      batch.map((note) =>
-        fetch(`/audio/${note}.mp3`, { cache: 'force-cache' }).catch(() => null)
-      )
-    );
-  }
-};
-
-export const useNotes = () => {
+export const useNotes = (enabled: boolean) => {
   const notesRef = useRef<NotesType>({});
   const warmedRef = useRef(false);
   const lastIdsRef = useRef<Record<string, number>>({});
@@ -79,7 +66,7 @@ export const useNotes = () => {
   }, [getNote]);
 
   useEffect(() => {
-    void prefetchAudioFiles();
+    if (!enabled) return;
 
     if (!isIOS()) {
       const idle = window.requestIdleCallback
@@ -97,7 +84,7 @@ export const useNotes = () => {
         }
       };
     }
-  }, [preloadAll]);
+  }, [enabled, preloadAll]);
 
   const playNote = useCallback((note: string) => {
     unlockAudio();
