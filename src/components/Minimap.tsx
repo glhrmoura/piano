@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { PIANO_KEYS_BY_LAYER } from '@/utils/pianoLayout';
+import { pressedNotes, subscribePressedNotes } from '@/utils/pressed-notes';
 
 interface MinimapProps {
   keyboardRef: React.RefObject<HTMLDivElement>;
@@ -9,6 +10,7 @@ const PADDING = 3;
 const BACKGROUND = '#0d0d0d';
 const WHITE_KEY = '#f2f2f2';
 const BLACK_KEY = '#111111';
+const PRESSED_KEY = '#e2525c';
 const VIEW_FILL = 'rgba(110, 27, 33, 0.38)';
 const VIEW_STROKE = '#8c2a32';
 
@@ -60,7 +62,7 @@ export const Minimap: React.FC<MinimapProps> = ({ keyboardRef }) => {
     const areaHeight = cssHeight - PADDING * 2;
 
     PIANO_KEYS_BY_LAYER.forEach((key) => {
-      ctx.fillStyle = key.isBlack ? BLACK_KEY : WHITE_KEY;
+      ctx.fillStyle = pressedNotes.has(key.note) ? PRESSED_KEY : key.isBlack ? BLACK_KEY : WHITE_KEY;
       roundedRect(
         ctx,
         PADDING + (key.left / 100) * areaWidth,
@@ -98,12 +100,14 @@ export const Minimap: React.FC<MinimapProps> = ({ keyboardRef }) => {
     if (scroller.firstElementChild) observer.observe(scroller.firstElementChild);
     scroller.addEventListener('scroll', scheduleDraw, { passive: true });
     window.addEventListener('resize', scheduleDraw);
+    const unsubscribe = subscribePressedNotes(scheduleDraw);
     scheduleDraw();
 
     return () => {
       observer.disconnect();
       scroller.removeEventListener('scroll', scheduleDraw);
       window.removeEventListener('resize', scheduleDraw);
+      unsubscribe();
       cancelAnimationFrame(frameRef.current);
     };
   }, [keyboardRef, scheduleDraw]);

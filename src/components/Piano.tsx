@@ -3,6 +3,8 @@ import { Dashboard } from '@/components/Dashboard';
 import { Keyboard } from '@/components/Keyboard';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { useNotes } from '@/hooks/useNotes';
+import { useSongPlayer, type KeyboardController } from '@/hooks/use-song-player';
+import { SONGS } from '@/utils/songs';
 import { unlockAudio } from '@/utils/audio';
 
 export const Piano: React.FC = () => {
@@ -10,6 +12,8 @@ export const Piano: React.FC = () => {
   const [ready, setReady] = useState(false);
   const { playNote, preloadAll } = useNotes();
   const handleReady = useCallback(() => setReady(true), []);
+  const controllerRef = useRef<KeyboardController | null>(null);
+  const { playingId, play, stop } = useSongPlayer(controllerRef);
 
   const handleScroll = useCallback((direction: number) => {
     if (keyboardRef.current) {
@@ -50,8 +54,16 @@ export const Piano: React.FC = () => {
 
   return (
     <div className="piano-shell relative grid w-screen grid-cols-1 grid-rows-[0.28fr_1fr] box-border overflow-hidden">
-      <Dashboard onPrevious={handlePrevious} onNext={handleNext} keyboardRef={keyboardRef} />
-      <Keyboard onPlay={playNote} onReady={handleReady} ref={keyboardRef} />
+      <Dashboard
+        onPrevious={handlePrevious}
+        onNext={handleNext}
+        keyboardRef={keyboardRef}
+        songs={SONGS}
+        playingId={playingId}
+        onPlaySong={play}
+        onStopSong={stop}
+      />
+      <Keyboard onPlay={playNote} onReady={handleReady} controllerRef={controllerRef} ref={keyboardRef} />
       <LoadingScreen ready={ready} />
     </div>
   );

@@ -1,5 +1,7 @@
 import React from 'react';
 import { Minimap } from '@/components/Minimap';
+import { SongMenu } from '@/components/SongMenu';
+import type { Song } from '@/utils/songs';
 
 interface ChevronProps {
   direction: 'left' | 'right';
@@ -27,20 +29,28 @@ interface DashboardProps {
   onPrevious: () => void;
   onNext: () => void;
   keyboardRef: React.RefObject<HTMLDivElement>;
+  songs: Song[];
+  playingId: string | null;
+  onPlaySong: (song: Song) => void;
+  onStopSong: () => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
   onPrevious,
   onNext,
-  keyboardRef
+  keyboardRef,
+  songs,
+  playingId,
+  onPlaySong,
+  onStopSong,
 }) => {
   return (
-    <div className="dashboard-rail relative z-10 flex h-full w-full items-center justify-center px-[3vw] py-[1.5vh] box-border">
-      <div className="flex h-[min(7.5vw,7.5vh)] w-full max-w-[1100px] items-stretch justify-center gap-[2.5vw]">
+    <div className="dashboard-rail dashboard-grid relative z-10 h-full w-full px-[3vw] py-[1.5vh] box-border">
+      <div className="dashboard-nav flex w-full items-stretch justify-center gap-[max(8px,0.9vw)]">
         <button
           type="button"
           aria-label="Previous"
-          className="nav-button flex aspect-square h-full flex-shrink-0 cursor-pointer items-center justify-center outline-none text-[max(1.6vw,1.6vh)]"
+          className="nav-button flex aspect-square h-[72%] self-center flex-shrink-0 cursor-pointer items-center justify-center outline-none text-[max(1.45vw,1.45vh)]"
           onClick={onPrevious}
         >
           <Chevron direction="left" />
@@ -51,11 +61,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <button
           type="button"
           aria-label="Next"
-          className="nav-button flex aspect-square h-full flex-shrink-0 cursor-pointer items-center justify-center outline-none text-[max(1.6vw,1.6vh)]"
+          className="nav-button flex aspect-square h-[72%] self-center flex-shrink-0 cursor-pointer items-center justify-center outline-none text-[max(1.45vw,1.45vh)]"
           onClick={onNext}
         >
           <Chevron direction="right" />
         </button>
+      </div>
+      <div className="dashboard-player flex">
+        <SongMenu songs={songs} playingId={playingId} onPlay={onPlaySong} onStop={onStopSong} />
       </div>
     </div>
   );

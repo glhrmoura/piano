@@ -1,10 +1,12 @@
 import { lazy, Suspense, useRef, useEffect, useCallback, useState, forwardRef } from 'react';
 import type { MutableRefObject, PointerEvent as ReactPointerEvent } from 'react';
+import type { KeyboardController } from '@/hooks/use-song-player';
 import type { Rive, RiveFile } from '@rive-app/canvas-lite';
 import { PianoKey } from '@/components/PianoKey';
 import { SegmentImage } from '@/components/SegmentImage';
 import { useActiveSegments } from '@/hooks/use-active-segments';
 import { useRiveActivation } from '@/hooks/use-rive-activation';
+import { setNotePressed } from '@/utils/pressed-notes';
 import {
   PIANO_KEYS_BY_LAYER,
   PIANO_KEY_BY_NOTE,
@@ -17,6 +19,7 @@ import {
 interface KeyboardProps {
   onPlay: (note: string) => void;
   onReady?: () => void;
+  controllerRef?: MutableRefObject<KeyboardController | null>;
 }
 
 interface StageSize {
@@ -25,6 +28,7 @@ interface StageSize {
 }
 
 const ASPECT_RATIO = STAGE_WIDTH / STAGE_HEIGHT;
+const REVEAL_MARGIN = 0.08;
 
 const RiveSegmentCanvas = lazy(() => import('@/components/RiveSegmentCanvas'));
 
@@ -33,7 +37,7 @@ const noteAt = (x: number, y: number) => {
   return element?.dataset.note ?? null;
 };
 
-export const Keyboard = forwardRef<HTMLDivElement, KeyboardProps>(({ onPlay, onReady }, ref) => {
+export const Keyboard = forwardRef<HTMLDivElement, KeyboardProps>(({ onPlay, onReady, controllerRef }, ref) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const instancesRef = useRef(new Map<string, Rive>());
   const [stage, setStage] = useState<StageSize>({ width: 0, height: 0 });
@@ -147,6 +151,7 @@ export const Keyboard = forwardRef<HTMLDivElement, KeyboardProps>(({ onPlay, onR
   onReadyRef.current = onReady;
 
   const setPressed = useCallback((note: string, pressed: boolean) => {
+    setNotePressed(note, pressed);
     const key = PIANO_KEY_BY_NOTE.get(note);
     if (!key) return;
 
@@ -210,6 +215,33 @@ export const Keyboard = forwardRef<HTMLDivElement, KeyboardProps>(({ onPlay, onR
     heldRef.current.delete(note);
     setPressed(note, false);
   }, [setPressed]);
+
+  const reveal = useCallback((notes: string[]) => {
+    const scroller = scrollRef.current;
+    const keys = notes.flatMap((note) => PIANO_KEY_BY_NOTE.get(note) ?? []);
+    if (!scroller || keys.length === 0) return;
+
+    const unit = scroller.scrollWidth / 100;
+    const centers = keys.map((key) => (key.left + key.width / 2) * unit);
+    const low = Math.min(...keys.map((key) => key.left)) * unit;
+    const high = Math.max(...keys.map((key) => key.left + key.width)) * unit;
+    const margin = scroller.clientWidth * REVEAL_MARGIN;
+    const start = scroller.scrollLeft + margin;
+    const end = scroller.scrollLeft + scroller.clientWidth - margin;
+    if (low >= start && high <= end) return;
+
+    const fits = high - low <= scroller.clientWidth - margin * 2;
+    const target = fits ? (low + high) / 2 : centers.reduce((sum, center) => sum + center, 0) / centers.length;
+    scroller.scrollTo({ left: target - scroller.clientWidth / 2, behavior: 'smooth' });
+  }, []);
+
+  useEffect(() => {
+    if (!controllerRef) return;
+    controllerRef.current = { press, release, reveal };
+    return () => {
+      controllerRef.current = null;
+    };
+  }, [controllerRef, press, release, reveal]);
 
   const glideRef = useRef<{ pointerId: number; note: string | null } | null>(null);
 
