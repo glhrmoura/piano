@@ -1,3 +1,5 @@
+import { rollChordsAt, type ChordRoll } from '@/utils/roll-chord';
+
 export interface SongEvent {
   start: number;
   note: string;
@@ -88,16 +90,22 @@ const midiSong = (
   title: string,
   composer: string,
   source: () => Promise<{ default: number[] }>,
+  rolls: ChordRoll[] = [],
 ): Song => ({
   id,
   title,
   composer,
-  load: () => source().then((module) => fromMidiEvents(module.default)),
+  load: () => source().then((module) => rollChordsAt(fromMidiEvents(module.default), rolls)),
 });
 
 export const SONGS: Song[] = [
   midiSong('fur-elise', 'Für Elise', 'Beethoven', () => import('@/songs/fur-elise.json')),
-  midiSong('clair-de-lune', 'Clair de Lune', 'Debussy', () => import('@/songs/clair-de-lune.json')),
+  midiSong('clair-de-lune', 'Clair de Lune', 'Debussy', () => import('@/songs/clair-de-lune.json'), [
+    { at: 108000, step: 110 },
+    { at: 111000, step: 110 },
+    { at: 112500, step: 110 },
+    { at: 115500, step: 110 },
+  ]),
   midiSong('gymnopedie-1', 'Gymnopédie No. 1', 'Satie', () => import('@/songs/gymnopedie-1.json')),
   midiSong('rondo-alla-turca', 'Rondo alla Turca', 'Mozart', () => import('@/songs/rondo-alla-turca.json')),
   midiSong('the-entertainer', 'The Entertainer', 'Joplin', () => import('@/songs/the-entertainer.json')),
