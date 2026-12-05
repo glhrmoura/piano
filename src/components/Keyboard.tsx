@@ -18,6 +18,7 @@ import {
 
 interface KeyboardProps {
   onPlay: (note: string) => void;
+  onStop?: (note: string) => void;
   onReady?: () => void;
   controllerRef?: MutableRefObject<KeyboardController | null>;
 }
@@ -37,7 +38,7 @@ const noteAt = (x: number, y: number) => {
   return element?.dataset.note ?? null;
 };
 
-export const Keyboard = forwardRef<HTMLDivElement, KeyboardProps>(({ onPlay, onReady, controllerRef }, ref) => {
+export const Keyboard = forwardRef<HTMLDivElement, KeyboardProps>(({ onPlay, onStop, onReady, controllerRef }, ref) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const instancesRef = useRef(new Map<string, Rive>());
   const [stage, setStage] = useState<StageSize>({ width: 0, height: 0 });
@@ -214,7 +215,8 @@ export const Keyboard = forwardRef<HTMLDivElement, KeyboardProps>(({ onPlay, onR
   const release = useCallback((note: string) => {
     heldRef.current.delete(note);
     setPressed(note, false);
-  }, [setPressed]);
+    onStop?.(note);
+  }, [onStop, setPressed]);
 
   const reveal = useCallback((notes: string[]) => {
     const scroller = scrollRef.current;

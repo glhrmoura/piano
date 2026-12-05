@@ -6,6 +6,7 @@ type NotesType = Record<string, Howl>;
 
 const ATTACK_FADE_MS = 6;
 const RELEASE_FADE_MS = 40;
+const DAMPER_FADE_MS = 280;
 
 const NOTE_NAMES = [
   'A0', 'A0s', 'B0',
@@ -71,6 +72,7 @@ export const useNotes = () => {
 
     const sound = getNote(note);
     if (!sound) return;
+    unlockAudio();
 
     const playNow = () => {
       const previousId = lastIdsRef.current[note];
@@ -101,5 +103,15 @@ export const useNotes = () => {
     }
   }, [getNote, preloadAll]);
 
-  return { playNote, preloadAll };
+  const stopNote = useCallback((note: string) => {
+    const sound = notesRef.current[note];
+    const id = lastIdsRef.current[note];
+    if (!sound || id === undefined || !sound.playing(id)) return;
+
+    delete lastIdsRef.current[note];
+    sound.fade(sound.volume(id) as number, 0, DAMPER_FADE_MS, id);
+    window.setTimeout(() => sound.stop(id), DAMPER_FADE_MS + 20);
+  }, []);
+
+  return { playNote, stopNote, preloadAll };
 };

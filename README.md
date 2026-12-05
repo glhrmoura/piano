@@ -14,6 +14,12 @@ Fully functional piano application made with HTML, CSS and JavaScript, offering 
 
 [**Piano**](https://glhrmoura-piano.netlify.app)
 
+### Credits
+
+Piano sounds from the [Salamander Grand Piano](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html) by Alexander Holm, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+Songs converted from public domain MIDI files of the [Mutopia Project](https://www.mutopiaproject.org).
+
 ### License
 
 [MIT](https://github.com/glhrmoura/piano/blob/master/LICENSE)
