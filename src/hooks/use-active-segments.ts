@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import { RIVE_SEGMENTS, STAGE_WIDTH, type RiveSegment } from '@/utils/pianoLayout';
+import { KEYBOARD_SEGMENTS, STAGE_WIDTH, type KeyboardSegment } from '@/utils/pianoLayout';
 
 const LOOKAHEAD_VIEWPORTS = 1;
 const FALLBACK_DELAY = 15000;
 const INTERACTION_EVENTS = ['pointerdown', 'keydown', 'touchstart', 'wheel'] as const;
 
-const isNear = (segment: RiveSegment, scroller: HTMLElement, stageWidth: number, margin: number) => {
+const isNear = (segment: KeyboardSegment, scroller: HTMLElement, stageWidth: number, margin: number) => {
   const unit = stageWidth / STAGE_WIDTH;
   const start = scroller.scrollLeft - scroller.clientWidth * margin;
   const end = scroller.scrollLeft + scroller.clientWidth * (1 + margin);
@@ -38,7 +38,7 @@ export const useActiveSegments = (scrollRef: RefObject<HTMLElement>, stageWidth:
       });
     };
 
-    const nearIds = (margin: number) => RIVE_SEGMENTS
+    const nearIds = (margin: number) => KEYBOARD_SEGMENTS
       .filter((segment) => isNear(segment, scroller, stageWidth, margin))
       .map((segment) => segment.id);
 
@@ -57,7 +57,7 @@ export const useActiveSegments = (scrollRef: RefObject<HTMLElement>, stageWidth:
       started = true;
       removeInteractionListeners();
 
-      const queue = RIVE_SEGMENTS.map((segment) => segment.id);
+      const queue = KEYBOARD_SEGMENTS.map((segment) => segment.id);
       const next = () => {
         const id = queue.shift();
         if (!id) return;

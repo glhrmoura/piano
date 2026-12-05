@@ -4,14 +4,14 @@ import type { RefObject } from 'react';
 const FALLBACK_DELAY = 15000;
 const INTERACTION_EVENTS = ['pointerdown', 'keydown', 'touchstart', 'wheel'] as const;
 
-export const useRiveActivation = (scrollRef: RefObject<HTMLElement>) => {
-  const [live, setLive] = useState(false);
+export const useFirstInteraction = (scrollRef: RefObject<HTMLElement>) => {
+  const [interacted, setInteracted] = useState(false);
 
   useEffect(() => {
-    if (live) return;
+    if (interacted) return;
 
     const scroller = scrollRef.current;
-    const activate = () => setLive(true);
+    const activate = () => setInteracted(true);
 
     INTERACTION_EVENTS.forEach((type) => window.addEventListener(type, activate, { capture: true, passive: true }));
     scroller?.addEventListener('scroll', activate, { passive: true });
@@ -22,7 +22,7 @@ export const useRiveActivation = (scrollRef: RefObject<HTMLElement>) => {
       scroller?.removeEventListener('scroll', activate);
       window.clearTimeout(fallback);
     };
-  }, [live, scrollRef]);
+  }, [interacted, scrollRef]);
 
-  return live;
+  return interacted;
 };

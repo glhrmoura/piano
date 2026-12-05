@@ -159,6 +159,27 @@ button {
   z-index: 2;
 }
 
+.key-pressed-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.key-pressed {
+  position: absolute;
+  top: 0;
+  display: none;
+  background-repeat: no-repeat;
+}
+
+.key-pressed-ready .key-pressed {
+  background-image: url('/keyboard/pressed.webp');
+}
+
+.key-pressed-ready .key-pressed-on {
+  display: block;
+}
+
 .dashboard-grid {
   display: grid;
   grid-template-columns: minmax(max(44px, 5vw), 1fr) minmax(0, 1100px) minmax(max(44px, 5vw), 1fr);

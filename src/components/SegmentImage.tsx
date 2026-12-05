@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { STAGE_WIDTH, type RiveSegment } from '@/utils/pianoLayout';
+import { STAGE_WIDTH, type KeyboardSegment } from '@/utils/pianoLayout';
 
 interface SegmentImageProps {
-  segment: RiveSegment;
+  segment: KeyboardSegment;
   onLoad: (id: string) => void;
 }
 

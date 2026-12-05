@@ -11,7 +11,6 @@
   },
   "dependencies": {
     "@fontsource-variable/outfit": "5.3.0",
-    "@rive-app/canvas-lite": "^2.55.0",
     "howler": "^2.2.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"

@@ -11,8 +11,6 @@ const LOW_CUT_WIDTH = 19.8;
 const LOW_CUT_HEIGHT = 155;
 const WHITE_PITCH = 31;
 const FIRST_WHITE_LEFT = 1;
-const ARTBOARD_WIDTH = 439;
-const ARTBOARD_FIRST_WHITE_LEFT = 4.1287;
 const BLOCK_WIDTH = 14 * WHITE_PITCH;
 
 const BLACK_OFFSETS: Record<string, number> = {
@@ -21,14 +19,6 @@ const BLACK_OFFSETS: Record<string, number> = {
   F: 17.622,
   G: 20.489,
   A: 23.451,
-};
-
-const FLAT_NAMES: Record<string, string> = {
-  C: 'Db',
-  D: 'Eb',
-  F: 'Gb',
-  G: 'Ab',
-  A: 'Bb',
 };
 
 type KeyEntry = [string, number];
@@ -48,30 +38,18 @@ const KEY_GROUPS: Array<{ white: KeyEntry; black?: KeyEntry }> = [
   { white: ['C8', 83] },
 ];
 
-export interface RiveSegment {
+export interface KeyboardSegment {
   id: string;
-  artboard: string;
-  stateMachine: string;
   left: number;
   right: number;
-  artboardLeft: number;
-  artboardTop: number;
-  artboardWidth: number;
-  artboardHeight: number;
   image: string;
   clipPath?: string;
-}
-
-export interface RiveTarget {
-  segment: string;
-  path?: string;
 }
 
 export interface PianoKeyLayout {
   note: string;
   keyCode: number;
   isBlack: boolean;
-  targets: RiveTarget[];
   left: number;
   top: number;
   width: number;
@@ -84,42 +62,26 @@ const whiteIndexOfC = (octave: number) => 2 + 7 * (octave - 1);
 
 const percent = (value: number, total: number) => (value / total) * 100;
 
-const createBlock = (octave: number, left: number, right: number, image: string, clipPath?: string): RiveSegment => {
-  const cLeft = whiteLeft(whiteIndexOfC(octave));
+const createBlock = (octave: number, left: number, right: number, image: string, clipPath?: string): KeyboardSegment => ({
+  id: `block${octave}`,
+  left,
+  right,
+  image,
+  clipPath,
+});
 
-  return {
-    id: `block${octave}`,
-    artboard: 'Main',
-    stateMachine: 'Main',
-    left,
-    right,
-    artboardLeft: cLeft - ARTBOARD_FIRST_WHITE_LEFT,
-    artboardTop: 0,
-    artboardWidth: ARTBOARD_WIDTH,
-    artboardHeight: STAGE_HEIGHT,
-    image,
-    clipPath,
-  };
-};
-
-const createSingleKey = (id: string, index: number): RiveSegment => {
+const createSingleKey = (id: string, index: number): KeyboardSegment => {
   const left = whiteLeft(index);
 
   return {
     id,
-    artboard: 'White key',
-    stateMachine: 'Press',
     left,
     right: left + WHITE_WIDTH,
-    artboardLeft: left,
-    artboardTop: KEY_TOP,
-    artboardWidth: WHITE_WIDTH,
-    artboardHeight: WHITE_HEIGHT,
     image: '/keyboard/key.webp',
   };
 };
 
-const buildSegments = (): RiveSegment[] => {
+const buildSegments = (): KeyboardSegment[] => {
   const lowLeft = whiteLeft(0) - 1;
   const lowWidth = whiteLeft(2) - lowLeft;
   const cutX = percent(whiteLeft(0) + LOW_CUT_WIDTH - lowLeft, lowWidth);
@@ -140,30 +102,7 @@ const buildSegments = (): RiveSegment[] => {
   ];
 };
 
-export const RIVE_SEGMENTS = buildSegments();
-
-const blockTarget = (note: string): RiveTarget => {
-  const letter = note[0];
-  const octave = Number(note[1]);
-  const isSharp = note.endsWith('s');
-  const blockOctave = octave % 2 === 1 ? octave : octave - 1;
-  const fileOctave = octave - blockOctave + 3;
-  const name = isSharp ? `${FLAT_NAMES[letter]}${fileOctave}` : `${letter}${fileOctave}`;
-
-  return { segment: `block${blockOctave}`, path: `${name} key` };
-};
-
-const locate = (note: string): Pick<PianoKeyLayout, 'targets'> => {
-  if (note === 'C8') {
-    return { targets: [{ segment: note }] };
-  }
-
-  if (note === 'A0') {
-    return { targets: [{ segment: note }, blockTarget(note)] };
-  }
-
-  return { targets: [blockTarget(note)] };
-};
+export const KEYBOARD_SEGMENTS = buildSegments();
 
 const buildKeys = (): PianoKeyLayout[] => {
   const keys: PianoKeyLayout[] = [];
@@ -176,7 +115,6 @@ const buildKeys = (): PianoKeyLayout[] => {
       note: whiteNote,
       keyCode: whiteCode,
       isBlack: false,
-      ...locate(whiteNote),
       left: percent(left, STAGE_WIDTH),
       top: percent(KEY_TOP, STAGE_HEIGHT),
       width: percent(WHITE_WIDTH, STAGE_WIDTH),
@@ -190,7 +128,6 @@ const buildKeys = (): PianoKeyLayout[] => {
         note: blackNote,
         keyCode: blackCode,
         isBlack: true,
-        ...locate(blackNote),
         left: percent(left + BLACK_OFFSETS[whiteNote[0]] - BLACK_VISUAL_INSET, STAGE_WIDTH),
         top: percent(KEY_TOP, STAGE_HEIGHT),
         width: percent(BLACK_VISUAL_WIDTH, STAGE_WIDTH),

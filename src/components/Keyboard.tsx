@@ -1,16 +1,17 @@
-import { lazy, Suspense, useRef, useEffect, useCallback, useState, forwardRef } from 'react';
+import { useRef, useEffect, useCallback, useState, forwardRef } from 'react';
 import type { MutableRefObject, PointerEvent as ReactPointerEvent } from 'react';
 import type { KeyboardController } from '@/hooks/use-song-player';
-import type { Rive, RiveFile } from '@rive-app/canvas-lite';
 import { PianoKey } from '@/components/PianoKey';
+import { PressedKey } from '@/components/PressedKey';
 import { SegmentImage } from '@/components/SegmentImage';
 import { useActiveSegments } from '@/hooks/use-active-segments';
-import { useRiveActivation } from '@/hooks/use-rive-activation';
+import { useFirstInteraction } from '@/hooks/use-first-interaction';
 import { setNotePressed } from '@/utils/pressed-notes';
+import { PRESSED_SPRITE } from '@/utils/pressed-sprite';
 import {
   PIANO_KEYS_BY_LAYER,
   PIANO_KEY_BY_NOTE,
-  RIVE_SEGMENTS,
+  KEYBOARD_SEGMENTS,
   STAGE_HEIGHT,
   STAGE_WIDTH,
   findKeyByCode,
@@ -31,8 +32,6 @@ interface StageSize {
 const ASPECT_RATIO = STAGE_WIDTH / STAGE_HEIGHT;
 const REVEAL_MARGIN = 0.08;
 
-const RiveSegmentCanvas = lazy(() => import('@/components/RiveSegmentCanvas'));
-
 const noteAt = (x: number, y: number) => {
   const element = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-note]');
   return element?.dataset.note ?? null;
@@ -40,12 +39,11 @@ const noteAt = (x: number, y: number) => {
 
 export const Keyboard = forwardRef<HTMLDivElement, KeyboardProps>(({ onPlay, onStop, onReady, controllerRef }, ref) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const instancesRef = useRef(new Map<string, Rive>());
+  const pressedRef = useRef(new Map<string, HTMLDivElement>());
   const [stage, setStage] = useState<StageSize>({ width: 0, height: 0 });
-  const [riveFile, setRiveFile] = useState<RiveFile | null>(null);
-  const [drawnIds, setDrawnIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [spriteReady, setSpriteReady] = useState(false);
   const { active, initialRef } = useActiveSegments(scrollRef, stage.width);
-  const live = useRiveActivation(scrollRef);
+  const interacted = useFirstInteraction(scrollRef);
   const heldRef = useRef(new Set<string>());
   const loadedImagesRef = useRef(new Set<string>());
 
@@ -63,29 +61,21 @@ export const Keyboard = forwardRef<HTMLDivElement, KeyboardProps>(({ onPlay, onS
   }, [ref]);
 
   useEffect(() => {
-    if (!live) return;
+    if (!interacted || spriteReady) return;
 
-    let active = true;
-    let file: RiveFile | null = null;
-
-    Promise.all([
-      import('@/utils/rive-runtime'),
-      fetch('/piano.riv').then((response) => response.arrayBuffer()),
-    ])
-      .then(([runtime, buffer]) => {
-        if (!active) return;
-        file = new runtime.RiveFile({ buffer, enableRiveAssetCDN: false });
-        return file.init().then(() => {
-          if (active && file) setRiveFile(file);
-        });
-      })
-      .catch(() => null);
+    let cancelled = false;
+    const image = new Image();
+    image.src = PRESSED_SPRITE.url;
+    image.decode()
+      .catch(() => null)
+      .then(() => {
+        if (!cancelled) setSpriteReady(true);
+      });
 
     return () => {
-      active = false;
-      file?.cleanup();
+      cancelled = true;
     };
-  }, [live]);
+  }, [interacted, spriteReady]);
 
   useEffect(() => {
     const scroller = scrollRef.current;
@@ -151,23 +141,18 @@ export const Keyboard = forwardRef<HTMLDivElement, KeyboardProps>(({ onPlay, onS
 
   onReadyRef.current = onReady;
 
+  const registerPressed = useCallback((note: string, element: HTMLDivElement | null) => {
+    if (element) {
+      pressedRef.current.set(note, element);
+      return;
+    }
+
+    pressedRef.current.delete(note);
+  }, []);
+
   const setPressed = useCallback((note: string, pressed: boolean) => {
     setNotePressed(note, pressed);
-    const key = PIANO_KEY_BY_NOTE.get(note);
-    if (!key) return;
-
-    key.targets.forEach(({ segment, path }) => {
-      const rive = instancesRef.current.get(segment);
-      if (!rive) return;
-
-      if (path) {
-        rive.setBooleanStateAtPath('pressed', pressed, path);
-        return;
-      }
-
-      const input = rive.stateMachineInputs('Press')?.find((item) => item.name === 'pressed');
-      if (input) input.value = pressed;
-    });
+    pressedRef.current.get(note)?.classList.toggle('key-pressed-on', pressed);
   }, []);
 
   const handleImageLoad = useCallback((id: string) => {
@@ -183,28 +168,6 @@ export const Keyboard = forwardRef<HTMLDivElement, KeyboardProps>(({ onPlay, onS
       });
     }
   }, [initialRef]);
-
-  const handleRiveReady = useCallback((id: string, rive: Rive | null) => {
-    if (!rive) {
-      instancesRef.current.delete(id);
-      setDrawnIds((current) => {
-        if (!current.has(id)) return current;
-        const next = new Set(current);
-        next.delete(id);
-        return next;
-      });
-      return;
-    }
-
-    instancesRef.current.set(id, rive);
-    heldRef.current.forEach((note) => setPressed(note, true));
-
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        setDrawnIds((current) => (current.has(id) ? current : new Set([...current, id])));
-      });
-    });
-  }, [setPressed]);
 
   const press = useCallback((note: string) => {
     heldRef.current.add(note);
@@ -302,7 +265,7 @@ export const Keyboard = forwardRef<HTMLDivElement, KeyboardProps>(({ onPlay, onS
     };
   }, [press, release]);
 
-  const activeSegments = RIVE_SEGMENTS.filter((segment) => active.has(segment.id));
+  const activeSegments = KEYBOARD_SEGMENTS.filter((segment) => active.has(segment.id));
 
   return (
     <div
@@ -317,22 +280,14 @@ export const Keyboard = forwardRef<HTMLDivElement, KeyboardProps>(({ onPlay, onS
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
       >
-        {stage.width > 0 && activeSegments.filter((segment) => !drawnIds.has(segment.id)).map((segment) => (
+        {stage.width > 0 && activeSegments.map((segment) => (
           <SegmentImage key={`image-${segment.id}`} segment={segment} onLoad={handleImageLoad} />
         ))}
-        {live && riveFile && stage.width > 0 && (
-          <Suspense fallback={null}>
-            {activeSegments.map((segment) => (
-              <RiveSegmentCanvas
-                key={segment.id}
-                segment={segment}
-                riveFile={riveFile}
-                stageWidth={stage.width}
-                onReady={handleRiveReady}
-              />
-            ))}
-          </Suspense>
-        )}
+        <div className={`key-pressed-layer ${spriteReady ? 'key-pressed-ready' : ''}`}>
+          {PIANO_KEYS_BY_LAYER.map((pianoKey) => (
+            <PressedKey key={pianoKey.note} note={pianoKey.note} register={registerPressed} />
+          ))}
+        </div>
         {PIANO_KEYS_BY_LAYER.map((pianoKey) => (
           <PianoKey
             key={pianoKey.note}
