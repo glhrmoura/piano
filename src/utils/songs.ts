@@ -37,12 +37,6 @@ const MINUET_OPENING = `
   C5+A3*2 D5 C5 B4 A4 | B4+G3*2 C5 B4 A4 G4 |
 `;
 
-const FUR_ELISE_THEME = `
-  E5 D5s | E5 D5s E5 B4 D5 C5 | A4+A2 E3 A3 C4 E4 A4 | B4+E2 E3 G3s E4 G4s B4 |
-  C5+A2 E3 A3 E4 E5 D5s | E5 D5s E5 B4 D5 C5 | A4+A2 E3 A3 C4 E4 A4 |
-  B4+E2 E3 G3s E4 C5 B4 |
-`;
-
 const parseSong = (score: string): SongStep[] =>
   score
     .split(/\s+/)
@@ -89,19 +83,30 @@ const scoreSong = (id: string, title: string, composer: string, unitMs: number, 
   load: () => Promise.resolve(fromScore(score, unitMs)),
 });
 
+const midiSong = (
+  id: string,
+  title: string,
+  composer: string,
+  source: () => Promise<{ default: number[] }>,
+): Song => ({
+  id,
+  title,
+  composer,
+  load: () => source().then((module) => fromMidiEvents(module.default)),
+});
+
 export const SONGS: Song[] = [
-  scoreSong('fur-elise', 'Für Elise', 'Beethoven', 150, `
-      ${FUR_ELISE_THEME} A4+A2*2 E3 A3 B4 C5 D5 |
-      E5+C3 G3 C4 G4 F5 E5 | D5+G2 G3 B3 F4 E5 D5 | C5+A2 E3 A3 E4 D5 C5 |
-      B4+E2 E3 E4 E4 E5 E4 | E5 E6 D5s E5 D5s E5 |
-      ${FUR_ELISE_THEME} A4+A2*6
-    `),
-  {
-    id: 'clair-de-lune',
-    title: 'Clair de Lune',
-    composer: 'Debussy',
-    load: () => import('@/songs/clair-de-lune.json').then((module) => fromMidiEvents(module.default)),
-  },
+  midiSong('fur-elise', 'Für Elise', 'Beethoven', () => import('@/songs/fur-elise.json')),
+  midiSong('clair-de-lune', 'Clair de Lune', 'Debussy', () => import('@/songs/clair-de-lune.json')),
+  midiSong('gymnopedie-1', 'Gymnopédie No. 1', 'Satie', () => import('@/songs/gymnopedie-1.json')),
+  midiSong('rondo-alla-turca', 'Rondo alla Turca', 'Mozart', () => import('@/songs/rondo-alla-turca.json')),
+  midiSong('the-entertainer', 'The Entertainer', 'Joplin', () => import('@/songs/the-entertainer.json')),
+  midiSong('minute-waltz', 'Minute Waltz', 'Chopin', () => import('@/songs/minute-waltz.json')),
+  midiSong('prelude-in-c', 'Prelude in C Major', 'Bach', () => import('@/songs/prelude-in-c.json')),
+  midiSong('maple-leaf-rag', 'Maple Leaf Rag', 'Joplin', () => import('@/songs/maple-leaf-rag.json')),
+  midiSong('traumerei', 'Träumerei', 'Schumann', () => import('@/songs/traumerei.json')),
+  midiSong('prelude-e-minor', 'Prelude in E Minor', 'Chopin', () => import('@/songs/prelude-e-minor.json')),
+  midiSong('arabesque-1', 'Arabesque No. 1', 'Debussy', () => import('@/songs/arabesque-1.json')),
   scoreSong('ode-to-joy', 'Ode to Joy', 'Beethoven', 260, `
       ${ODE_TO_JOY_PHRASE} F4s+A2*3 E4 E4*4 |
       ${ODE_TO_JOY_PHRASE} E4+A2*3 D4 D4+D3*4 |
