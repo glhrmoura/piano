@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { Song, SongEvent } from '@/utils/songs';
-import { rollChords } from '@/utils/roll-chords';
 
 export interface KeyboardController {
   press: (note: string) => void;
@@ -106,7 +105,7 @@ export const useSongPlayer = (
 
     controllerRef.current?.reveal(notes);
 
-    const actions = toActions(rollChords(events));
+    const actions = toActions(events);
     const total = actions[actions.length - 1]?.at ?? 0;
     let position = -START_DELAY;
     let last = performance.now();
