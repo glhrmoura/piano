@@ -8,8 +8,9 @@ interface SongMenuProps {
   speed: number;
   onSpeedChange: (speed: number) => void;
   getProgress: () => number;
-  onPlay: (song: Song) => void;
+  onPlay: (song: Song, from?: number) => void;
   onStop: () => void;
+  onSeek: (fraction: number) => void;
 }
 
 const EqualizerIcon: React.FC = () => (
@@ -48,6 +49,7 @@ export const SongMenu: React.FC<SongMenuProps> = ({
   getProgress,
   onPlay,
   onStop,
+  onSeek,
 }) => {
   const [open, setOpen] = useState(false);
   const [selectedId, setSelectedId] = useState(songs[0]?.id);
@@ -55,6 +57,9 @@ export const SongMenu: React.FC<SongMenuProps> = ({
   const progressRef = useRef<HTMLSpanElement | null>(null);
   const pillProgressRef = useRef<HTMLSpanElement | null>(null);
   const ringRef = useRef<SVGCircleElement | null>(null);
+  const dragRef = useRef<number | null>(null);
+  const seekBarRef = useRef<HTMLDivElement | null>(null);
+  const [dragging, setDragging] = useState(false);
   const playing = playingId !== null;
   const current = songs.find((song) => song.id === (playingId ?? selectedId)) ?? songs[0];
 
@@ -82,9 +87,10 @@ export const SongMenu: React.FC<SongMenuProps> = ({
     let frame = 0;
 
     const update = () => {
-      const progress = playing ? getProgress() : 0;
+      const progress = dragRef.current ?? (playing ? getProgress() : 0);
       if (progressRef.current) progressRef.current.style.transform = `scaleX(${progress})`;
       if (pillProgressRef.current) pillProgressRef.current.style.transform = `scaleX(${progress})`;
+      seekBarRef.current?.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
       if (ringRef.current) ringRef.current.style.strokeDashoffset = `${100 - progress * 100}`;
       if (playing) frame = requestAnimationFrame(update);
     };
@@ -101,6 +107,51 @@ export const SongMenu: React.FC<SongMenuProps> = ({
 
     if (current) onPlay(current);
   }, [current, onPlay, onStop, playing]);
+
+  const fractionAt = (event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+  };
+
+  const showFraction = (fraction: number) => {
+    dragRef.current = fraction;
+    if (progressRef.current) progressRef.current.style.transform = `scaleX(${fraction})`;
+  };
+
+  const commitSeek = useCallback((fraction: number) => {
+    if (playing) onSeek(fraction);
+    else if (current) onPlay(current, fraction);
+  }, [current, onPlay, onSeek, playing]);
+
+  const handleSeekStart = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging(true);
+    showFraction(fractionAt(event));
+  };
+
+  const handleSeekMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (dragRef.current !== null) showFraction(fractionAt(event));
+  };
+
+  const handleSeekEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (dragRef.current === null) return;
+    const fraction = fractionAt(event);
+    dragRef.current = null;
+    setDragging(false);
+    commitSeek(fraction);
+  };
+
+  const handleSeekCancel = () => {
+    dragRef.current = null;
+    setDragging(false);
+  };
+
+  const handleSeekKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = event.key === 'ArrowRight' ? 0.05 : event.key === 'ArrowLeft' ? -0.05 : 0;
+    if (!step || !playing) return;
+    event.preventDefault();
+    onSeek(Math.min(1, Math.max(0, getProgress() + step)));
+  };
 
   const handleSelect = useCallback((song: Song) => {
     setSelectedId(song.id);
@@ -163,8 +214,24 @@ export const SongMenu: React.FC<SongMenuProps> = ({
               <ChevronIcon />
             </label>
           </div>
-          <div className="music-track" aria-hidden="true">
-            <span ref={progressRef} className="music-progress" />
+          <div
+            ref={seekBarRef}
+            role="slider"
+            tabIndex={0}
+            aria-label="Song position"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={0}
+            className={`music-seek ${dragging ? 'music-seek-dragging' : ''}`}
+            onPointerDown={handleSeekStart}
+            onPointerMove={handleSeekMove}
+            onPointerUp={handleSeekEnd}
+            onPointerCancel={handleSeekCancel}
+            onKeyDown={handleSeekKey}
+          >
+            <div className="music-track">
+              <span ref={progressRef} className="music-progress" />
+            </div>
           </div>
           <ul className="music-list" aria-label="Songs">
             {songs.map((song, index) => {

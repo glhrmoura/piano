@@ -34,8 +34,9 @@ interface DashboardProps {
   speed: number;
   onSpeedChange: (speed: number) => void;
   getProgress: () => number;
-  onPlaySong: (song: Song) => void;
+  onPlaySong: (song: Song, from?: number) => void;
   onStopSong: () => void;
+  onSeekSong: (fraction: number) => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -49,6 +50,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   getProgress,
   onPlaySong,
   onStopSong,
+  onSeekSong,
 }) => {
   return (
     <div className="dashboard-rail dashboard-grid relative z-10 h-full w-full px-[3vw] py-[1.5vh] box-border">
@@ -82,6 +84,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           getProgress={getProgress}
           onPlay={onPlaySong}
           onStop={onStopSong}
+          onSeek={onSeekSong}
         />
       </div>
     </div>

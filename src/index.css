@@ -467,11 +467,30 @@ button {
   color: rgba(255, 255, 255, 0.4);
 }
 
+.music-seek {
+  margin: -4px 14px 2px;
+  padding: 6px 0;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+  border-radius: 4px;
+}
+
+.music-seek:focus-visible {
+  box-shadow: 0 0 0 2px rgba(194, 59, 69, 0.5);
+}
+
+.music-seek:hover .music-track,
+.music-seek-dragging .music-track {
+  height: 6px;
+  margin: -1px 0;
+}
+
 .music-track {
   position: relative;
   height: 4px;
-  margin: 0 14px 8px;
   overflow: hidden;
+  transition: height 120ms ease, margin 120ms ease;
   background: rgba(255, 255, 255, 0.07);
   border-radius: 4px;
 }

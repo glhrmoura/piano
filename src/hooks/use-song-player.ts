@@ -41,6 +41,7 @@ export const useSongPlayer = (
   const timerRef = useRef(0);
   const sessionRef = useRef(0);
   const heldRef = useRef(new Map<string, number>());
+  const seekRef = useRef<((fraction: number) => void) | null>(null);
 
   const releaseAll = useCallback(() => {
     heldRef.current.forEach((_, note) => controllerRef.current?.release(note));
@@ -51,6 +52,7 @@ export const useSongPlayer = (
     sessionRef.current += 1;
     window.clearTimeout(timerRef.current);
     releaseAll();
+    seekRef.current = null;
     progressRef.current = { position: 0, total: 0 };
     setPlayingId(null);
   }, [releaseAll]);
@@ -87,7 +89,7 @@ export const useSongPlayer = (
     heldRef.current.set(note, count - 1);
   }, [controllerRef]);
 
-  const play = useCallback(async (song: Song) => {
+  const play = useCallback(async (song: Song, from = 0) => {
     stop();
     const session = sessionRef.current;
     setPlayingId(song.id);
@@ -112,6 +114,18 @@ export const useSongPlayer = (
     let index = 0;
     progressRef.current = { position: 0, total };
 
+    const seekTo = (fraction: number) => {
+      releaseAll();
+      position = Math.min(1, Math.max(0, fraction)) * total;
+      last = performance.now();
+      index = actions.findIndex((action) => action.at >= position);
+      if (index < 0) index = actions.length;
+      progressRef.current = { position, total };
+    };
+
+    seekRef.current = seekTo;
+    if (from > 0) seekTo(from);
+
     const tick = () => {
       if (session !== sessionRef.current) return;
 
@@ -133,6 +147,7 @@ export const useSongPlayer = (
       timerRef.current = window.setTimeout(() => {
         if (session !== sessionRef.current) return;
         releaseAll();
+        seekRef.current = null;
         progressRef.current = { position: 0, total: 0 };
         setPlayingId(null);
       }, END_PAUSE);
@@ -141,10 +156,14 @@ export const useSongPlayer = (
     tick();
   }, [apply, controllerRef, loadNotes, releaseAll, stop]);
 
+  const seek = useCallback((fraction: number) => {
+    seekRef.current?.(fraction);
+  }, []);
+
   useEffect(() => () => {
     sessionRef.current += 1;
     window.clearTimeout(timerRef.current);
   }, []);
 
-  return { playingId, speed, setSpeed, getProgress, play, stop };
+  return { playingId, speed, setSpeed, getProgress, play, stop, seek };
 };

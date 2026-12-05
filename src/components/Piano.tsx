@@ -13,7 +13,7 @@ export const Piano: React.FC = () => {
   const { playNote, stopNote, preloadAll, loadNotes } = useNotes();
   const handleReady = useCallback(() => setReady(true), []);
   const controllerRef = useRef<KeyboardController | null>(null);
-  const { playingId, speed, setSpeed, getProgress, play, stop } = useSongPlayer(controllerRef, loadNotes);
+  const { playingId, speed, setSpeed, getProgress, play, stop, seek } = useSongPlayer(controllerRef, loadNotes);
 
   const handleScroll = useCallback((direction: number) => {
     if (keyboardRef.current) {
@@ -65,6 +65,7 @@ export const Piano: React.FC = () => {
         getProgress={getProgress}
         onPlaySong={play}
         onStopSong={stop}
+        onSeekSong={seek}
       />
       <Keyboard onPlay={playNote} onStop={stopNote} onReady={handleReady} controllerRef={controllerRef} ref={keyboardRef} />
       <LoadingScreen ready={ready} />
