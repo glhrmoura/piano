@@ -20,6 +20,8 @@ const END_PAUSE = 400;
 const RETRIGGER_GAP = 30;
 const MIN_HOLD = 40;
 
+export const SONG_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5] as const;
+
 const toActions = (events: SongEvent[]): SongAction[] =>
   events
     .flatMap(({ start, note, duration }) => [
@@ -30,6 +32,9 @@ const toActions = (events: SongEvent[]): SongAction[] =>
 
 export const useSongPlayer = (controllerRef: RefObject<KeyboardController>) => {
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const [speed, setSpeedState] = useState(1);
+  const speedRef = useRef(1);
+  const progressRef = useRef({ position: 0, total: 0 });
   const timerRef = useRef(0);
   const sessionRef = useRef(0);
   const heldRef = useRef(new Map<string, number>());
@@ -43,8 +48,19 @@ export const useSongPlayer = (controllerRef: RefObject<KeyboardController>) => {
     sessionRef.current += 1;
     window.clearTimeout(timerRef.current);
     releaseAll();
+    progressRef.current = { position: 0, total: 0 };
     setPlayingId(null);
   }, [releaseAll]);
+
+  const setSpeed = useCallback((value: number) => {
+    speedRef.current = value;
+    setSpeedState(value);
+  }, []);
+
+  const getProgress = useCallback(() => {
+    const { position, total } = progressRef.current;
+    return total > 0 ? Math.min(1, Math.max(0, position / total)) : 0;
+  }, []);
 
   const apply = useCallback(({ note, press }: SongAction) => {
     const controller = controllerRef.current;
@@ -83,14 +99,21 @@ export const useSongPlayer = (controllerRef: RefObject<KeyboardController>) => {
     controllerRef.current?.reveal(events.map((event) => event.note));
 
     const actions = toActions(events);
-    const startedAt = performance.now() + START_DELAY;
+    const total = actions[actions.length - 1]?.at ?? 0;
+    let position = -START_DELAY;
+    let last = performance.now();
     let index = 0;
+    progressRef.current = { position: 0, total };
 
     const tick = () => {
       if (session !== sessionRef.current) return;
 
-      const elapsed = performance.now() - startedAt;
-      while (index < actions.length && actions[index].at <= elapsed) {
+      const now = performance.now();
+      position += position < 0 ? now - last : (now - last) * speedRef.current;
+      last = now;
+      progressRef.current = { position: Math.max(0, position), total };
+
+      while (index < actions.length && actions[index].at <= position) {
         apply(actions[index]);
         index += 1;
       }
@@ -103,6 +126,7 @@ export const useSongPlayer = (controllerRef: RefObject<KeyboardController>) => {
       timerRef.current = window.setTimeout(() => {
         if (session !== sessionRef.current) return;
         releaseAll();
+        progressRef.current = { position: 0, total: 0 };
         setPlayingId(null);
       }, END_PAUSE);
     };
@@ -115,5 +139,5 @@ export const useSongPlayer = (controllerRef: RefObject<KeyboardController>) => {
     window.clearTimeout(timerRef.current);
   }, []);
 
-  return { playingId, play, stop };
+  return { playingId, speed, setSpeed, getProgress, play, stop };
 };

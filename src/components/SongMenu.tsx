@@ -1,46 +1,59 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { SONG_SPEEDS } from '@/hooks/use-song-player';
 import type { Song } from '@/utils/songs';
 
 interface SongMenuProps {
   songs: Song[];
   playingId: string | null;
+  speed: number;
+  onSpeedChange: (speed: number) => void;
+  getProgress: () => number;
   onPlay: (song: Song) => void;
   onStop: () => void;
 }
 
+const NoteIcon: React.FC = () => (
+  <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false">
+    <circle cx="7.5" cy="17" r="2.75" />
+    <circle cx="16.5" cy="15" r="2.75" />
+    <rect x="8.75" y="7" width="1.5" height="10" />
+    <rect x="17.75" y="5" width="1.5" height="10" />
+    <path d="M8.75 6.5 19.25 4.2v2.7L8.75 9.2Z" />
+  </svg>
+);
+
 const PlayIcon: React.FC = () => (
   <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false">
-    <path d="M8 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.4 0-1.8l-10-6.4C8.9 4.3 8 4.8 8 5.6Z" />
+    <path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.4 0-1.8l-10-6.4c-.7-.4-1.6.1-1.6.9Z" />
   </svg>
 );
 
 const StopIcon: React.FC = () => (
   <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false">
-    <rect x="6" y="6" width="12" height="12" rx="2.5" />
+    <rect x="6.5" y="6.5" width="11" height="11" rx="2" />
   </svg>
 );
 
-const CaretIcon: React.FC = () => (
-  <svg
-    viewBox="0 0 24 24"
-    width="1em"
-    height="1em"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-    focusable="false"
-  >
-    <path d="m6 9 6 6 6-6" />
+const ChevronIcon: React.FC = () => (
+  <svg className="music-speed-chevron" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="m7 10 5 5 5-5" />
   </svg>
 );
 
-export const SongMenu: React.FC<SongMenuProps> = ({ songs, playingId, onPlay, onStop }) => {
+export const SongMenu: React.FC<SongMenuProps> = ({
+  songs,
+  playingId,
+  speed,
+  onSpeedChange,
+  getProgress,
+  onPlay,
+  onStop,
+}) => {
   const [open, setOpen] = useState(false);
   const [selectedId, setSelectedId] = useState(songs[0]?.id);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const progressRef = useRef<HTMLSpanElement | null>(null);
+  const ringRef = useRef<SVGCircleElement | null>(null);
   const playing = playingId !== null;
   const current = songs.find((song) => song.id === (playingId ?? selectedId)) ?? songs[0];
 
@@ -64,7 +77,21 @@ export const SongMenu: React.FC<SongMenuProps> = ({ songs, playingId, onPlay, on
     };
   }, [open]);
 
-  const handleToggle = useCallback(() => {
+  useEffect(() => {
+    let frame = 0;
+
+    const update = () => {
+      const progress = playing ? getProgress() : 0;
+      if (progressRef.current) progressRef.current.style.transform = `scaleX(${progress})`;
+      if (ringRef.current) ringRef.current.style.strokeDashoffset = `${100 - progress * 100}`;
+      if (playing) frame = requestAnimationFrame(update);
+    };
+
+    update();
+    return () => cancelAnimationFrame(frame);
+  }, [getProgress, open, playing]);
+
+  const handleTransport = useCallback(() => {
     if (playing) {
       onStop();
       return;
@@ -74,7 +101,6 @@ export const SongMenu: React.FC<SongMenuProps> = ({ songs, playingId, onPlay, on
   }, [current, onPlay, onStop, playing]);
 
   const handleSelect = useCallback((song: Song) => {
-    setOpen(false);
     setSelectedId(song.id);
     onPlay(song);
   }, [onPlay]);
@@ -83,45 +109,78 @@ export const SongMenu: React.FC<SongMenuProps> = ({ songs, playingId, onPlay, on
 
   return (
     <div ref={rootRef} className="relative flex h-full flex-shrink-0 items-center">
-      <div className="player-bar">
-        <button
-          type="button"
-          aria-label={playing ? `Stop ${current.title}` : `Play ${current.title}`}
-          className={`player-toggle ${playing ? 'player-toggle-playing' : ''}`}
-          onClick={handleToggle}
-        >
-          {playing ? <StopIcon /> : <PlayIcon />}
-        </button>
-        <button
-          type="button"
-          aria-label="Choose a song"
-          aria-haspopup="menu"
-          aria-expanded={open}
-          className="player-picker"
-          onClick={() => setOpen((value) => !value)}
-        >
-          <span className="player-title">{current.title}</span>
-          <span className="player-caret">
-            <CaretIcon />
-          </span>
-        </button>
-      </div>
+      <button
+        type="button"
+        aria-label={playing ? `Music, playing ${current.title}` : 'Music'}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        className={`nav-button music-button flex aspect-square h-[72%] cursor-pointer items-center justify-center outline-none text-[max(1.45vw,1.45vh,13px)] ${playing ? 'music-button-playing' : ''}`}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <NoteIcon />
+        {playing && (
+          <svg className="music-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+            <circle ref={ringRef} cx="50" cy="50" r="48" pathLength={100} />
+          </svg>
+        )}
+      </button>
       {open && (
-        <ul role="menu" aria-label="Songs" className="song-menu">
-          {songs.map((song) => (
-            <li key={song.id} role="none">
-              <button
-                type="button"
-                role="menuitem"
-                className={`song-menu-item ${song.id === current.id ? 'song-menu-item-current' : ''}`}
-                onClick={() => handleSelect(song)}
+        <div role="dialog" aria-label="Music" className="music-panel">
+          <div className="music-now">
+            <button
+              type="button"
+              aria-label={playing ? `Stop ${current.title}` : `Play ${current.title}`}
+              className={`music-transport ${playing ? 'music-transport-playing' : ''}`}
+              onClick={handleTransport}
+            >
+              {playing ? <StopIcon /> : <PlayIcon />}
+            </button>
+            <div className="music-meta">
+              <span className="music-title">{current.title}</span>
+              <span className="music-composer">{current.composer}</span>
+            </div>
+            <label className="music-speed">
+              <span className="sr-only">Speed</span>
+              <select
+                className="music-speed-select"
+                value={speed}
+                onChange={(event) => onSpeedChange(Number(event.target.value))}
               >
-                <span className="song-menu-title">{song.title}</span>
-                <span className="song-menu-composer">{song.composer}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+                {SONG_SPEEDS.map((value) => (
+                  <option key={value} value={value}>
+                    {value}×
+                  </option>
+                ))}
+              </select>
+              <ChevronIcon />
+            </label>
+          </div>
+          <div className="music-track" aria-hidden="true">
+            <span ref={progressRef} className="music-progress" />
+          </div>
+          <ul className="music-list" aria-label="Songs">
+            {songs.map((song, index) => {
+              const isCurrent = song.id === current.id;
+
+              return (
+                <li key={song.id}>
+                  <button
+                    type="button"
+                    aria-current={isCurrent ? 'true' : undefined}
+                    className={`music-item ${isCurrent ? 'music-item-current' : ''}`}
+                    onClick={() => handleSelect(song)}
+                  >
+                    <span className="music-index">{index + 1}</span>
+                    <span className="min-w-0">
+                      <span className="music-item-title">{song.title}</span>
+                      <span className="music-item-composer">{song.composer}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </div>
   );

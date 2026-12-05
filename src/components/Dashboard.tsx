@@ -31,6 +31,9 @@ interface DashboardProps {
   keyboardRef: React.RefObject<HTMLDivElement>;
   songs: Song[];
   playingId: string | null;
+  speed: number;
+  onSpeedChange: (speed: number) => void;
+  getProgress: () => number;
   onPlaySong: (song: Song) => void;
   onStopSong: () => void;
 }
@@ -41,6 +44,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
   keyboardRef,
   songs,
   playingId,
+  speed,
+  onSpeedChange,
+  getProgress,
   onPlaySong,
   onStopSong,
 }) => {
@@ -68,7 +74,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </button>
       </div>
       <div className="dashboard-player flex">
-        <SongMenu songs={songs} playingId={playingId} onPlay={onPlaySong} onStop={onStopSong} />
+        <SongMenu
+          songs={songs}
+          playingId={playingId}
+          speed={speed}
+          onSpeedChange={onSpeedChange}
+          getProgress={getProgress}
+          onPlay={onPlaySong}
+          onStop={onStopSong}
+        />
       </div>
     </div>
   );
