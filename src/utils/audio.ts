@@ -2,6 +2,7 @@ import { Howler } from 'howler';
 
 let unlocked = false;
 let limited = false;
+let sessionSet = false;
 
 const MASTER_VOLUME = 0.8;
 
@@ -22,6 +23,14 @@ const limitOutput = (ctx: AudioContext): void => {
   Howler.volume(MASTER_VOLUME);
 };
 
+const preferPlaybackSession = (): void => {
+  if (sessionSet) return;
+  sessionSet = true;
+
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = 'playback';
+};
+
 export const unlockAudio = (): void => {
   const ctx = Howler.ctx;
 
@@ -30,6 +39,7 @@ export const unlockAudio = (): void => {
   }
 
   try {
+    preferPlaybackSession();
     limitOutput(ctx);
 
     if (typeof ctx.resume === 'function' && ctx.state !== 'running') {
@@ -50,10 +60,4 @@ export const unlockAudio = (): void => {
   } catch {
     unlocked = false;
   }
-};
-
-export const isIOS = (): boolean => {
-  if (typeof navigator === 'undefined') return false;
-  return /iPad|iPhone|iPod/.test(navigator.userAgent)
-    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 };

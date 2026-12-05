@@ -1,12 +1,13 @@
 import { useCallback, useRef } from 'react';
-import { Howl, Howler } from 'howler';
-import { isIOS, unlockAudio } from '@/utils/audio';
+import { Howl } from 'howler';
+import { unlockAudio } from '@/utils/audio';
 
 type NotesType = Record<string, Howl>;
 
 const ATTACK_FADE_MS = 6;
 const RELEASE_FADE_MS = 40;
 const DAMPER_FADE_MS = 280;
+const LOAD_TIMEOUT_MS = 8000;
 
 const NOTE_NAMES = [
   'A0', 'A0s', 'B0',
@@ -20,15 +21,10 @@ const NOTE_NAMES = [
   'C8',
 ] as const;
 
-if (isIOS()) {
-  Howler.html5PoolSize = 25;
-}
-
 const createNote = (note: string): Howl => {
   return new Howl({
     src: [`/audio/${note}.mp3`],
     preload: true,
-    html5: isIOS(),
     format: ['mp3'],
   });
 };
@@ -113,5 +109,23 @@ export const useNotes = () => {
     window.setTimeout(() => sound.stop(id), DAMPER_FADE_MS + 20);
   }, []);
 
-  return { playNote, stopNote, preloadAll };
+  const loadNotes = useCallback((notes: string[]) => {
+    unlockAudio();
+    preloadAll();
+
+    const pending = [...new Set(notes)]
+      .map((note) => getNote(note))
+      .filter((sound): sound is Howl => sound !== undefined && sound.state() !== 'loaded');
+
+    const waits = pending.map((sound) => new Promise<void>((resolve) => {
+      sound.once('load', () => resolve());
+      sound.once('loaderror', () => resolve());
+      if (sound.state() === 'unloaded') sound.load();
+    }));
+
+    const timeout = new Promise<void>((resolve) => window.setTimeout(resolve, LOAD_TIMEOUT_MS));
+    return Promise.race([Promise.all(waits).then(() => undefined), timeout]);
+  }, [getNote, preloadAll]);
+
+  return { playNote, stopNote, preloadAll, loadNotes };
 };

@@ -10,10 +10,10 @@ import { unlockAudio } from '@/utils/audio';
 export const Piano: React.FC = () => {
   const keyboardRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
-  const { playNote, stopNote, preloadAll } = useNotes();
+  const { playNote, stopNote, preloadAll, loadNotes } = useNotes();
   const handleReady = useCallback(() => setReady(true), []);
   const controllerRef = useRef<KeyboardController | null>(null);
-  const { playingId, speed, setSpeed, getProgress, play, stop } = useSongPlayer(controllerRef);
+  const { playingId, speed, setSpeed, getProgress, play, stop } = useSongPlayer(controllerRef, loadNotes);
 
   const handleScroll = useCallback((direction: number) => {
     if (keyboardRef.current) {

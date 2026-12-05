@@ -30,7 +30,10 @@ const toActions = (events: SongEvent[]): SongAction[] =>
     ])
     .sort((a, b) => a.at - b.at || Number(a.press) - Number(b.press));
 
-export const useSongPlayer = (controllerRef: RefObject<KeyboardController>) => {
+export const useSongPlayer = (
+  controllerRef: RefObject<KeyboardController>,
+  loadNotes: (notes: string[]) => Promise<void>,
+) => {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [speed, setSpeedState] = useState(1);
   const speedRef = useRef(1);
@@ -96,7 +99,11 @@ export const useSongPlayer = (controllerRef: RefObject<KeyboardController>) => {
       return;
     }
 
-    controllerRef.current?.reveal(events.map((event) => event.note));
+    const notes = events.map((event) => event.note);
+    await loadNotes(notes);
+    if (session !== sessionRef.current) return;
+
+    controllerRef.current?.reveal(notes);
 
     const actions = toActions(events);
     const total = actions[actions.length - 1]?.at ?? 0;
@@ -132,7 +139,7 @@ export const useSongPlayer = (controllerRef: RefObject<KeyboardController>) => {
     };
 
     tick();
-  }, [apply, controllerRef, releaseAll, stop]);
+  }, [apply, controllerRef, loadNotes, releaseAll, stop]);
 
   useEffect(() => () => {
     sessionRef.current += 1;
