@@ -12,13 +12,13 @@ interface SongMenuProps {
   onStop: () => void;
 }
 
-const NoteIcon: React.FC = () => (
-  <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false">
-    <rect x="2.2" y="9.5" width="2.4" height="5" rx="1.2" />
-    <rect x="6.5" y="6.5" width="2.4" height="11" rx="1.2" />
-    <rect x="10.8" y="4" width="2.4" height="16" rx="1.2" />
-    <rect x="15.1" y="6.5" width="2.4" height="11" rx="1.2" />
-    <rect x="19.4" y="9.5" width="2.4" height="5" rx="1.2" />
+const EqualizerIcon: React.FC = () => (
+  <svg className="music-eq" viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false">
+    <rect className="music-eq-bar" x="2.2" y="9.5" width="2.4" height="5" rx="1.2" />
+    <rect className="music-eq-bar" x="6.5" y="6.5" width="2.4" height="11" rx="1.2" />
+    <rect className="music-eq-bar" x="10.8" y="4" width="2.4" height="16" rx="1.2" />
+    <rect className="music-eq-bar" x="15.1" y="6.5" width="2.4" height="11" rx="1.2" />
+    <rect className="music-eq-bar" x="19.4" y="9.5" width="2.4" height="5" rx="1.2" />
   </svg>
 );
 
@@ -53,6 +53,7 @@ export const SongMenu: React.FC<SongMenuProps> = ({
   const [selectedId, setSelectedId] = useState(songs[0]?.id);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const progressRef = useRef<HTMLSpanElement | null>(null);
+  const pillProgressRef = useRef<HTMLSpanElement | null>(null);
   const ringRef = useRef<SVGCircleElement | null>(null);
   const playing = playingId !== null;
   const current = songs.find((song) => song.id === (playingId ?? selectedId)) ?? songs[0];
@@ -83,6 +84,7 @@ export const SongMenu: React.FC<SongMenuProps> = ({
     const update = () => {
       const progress = playing ? getProgress() : 0;
       if (progressRef.current) progressRef.current.style.transform = `scaleX(${progress})`;
+      if (pillProgressRef.current) pillProgressRef.current.style.transform = `scaleX(${progress})`;
       if (ringRef.current) ringRef.current.style.strokeDashoffset = `${100 - progress * 100}`;
       if (playing) frame = requestAnimationFrame(update);
     };
@@ -108,16 +110,22 @@ export const SongMenu: React.FC<SongMenuProps> = ({
   if (!current) return null;
 
   return (
-    <div ref={rootRef} className="relative flex h-full flex-shrink-0 items-center">
+    <div ref={rootRef} className="relative flex h-full min-w-0 max-w-full items-center">
       <button
         type="button"
         aria-label={playing ? `Music, playing ${current.title}` : 'Music'}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={`nav-button music-button flex aspect-square h-[72%] cursor-pointer items-center justify-center outline-none text-[max(1.45vw,1.45vh,13px)] ${playing ? 'music-button-playing' : ''}`}
+        className={`music-button ${playing ? 'music-button-playing' : ''}`}
         onClick={() => setOpen((value) => !value)}
       >
-        <NoteIcon />
+        <EqualizerIcon />
+        <span className="music-button-label">{playing ? current.title : 'Songs'}</span>
+        {playing && (
+          <span className="music-button-track" aria-hidden="true">
+            <span ref={pillProgressRef} className="music-button-progress" />
+          </span>
+        )}
         {playing && (
           <svg className="music-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
             <circle ref={ringRef} cx="50" cy="50" r="48" pathLength={100} />
