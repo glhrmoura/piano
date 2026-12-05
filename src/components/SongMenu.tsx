@@ -14,11 +14,11 @@ interface SongMenuProps {
 
 const NoteIcon: React.FC = () => (
   <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false">
-    <circle cx="7.5" cy="17" r="2.75" />
-    <circle cx="16.5" cy="15" r="2.75" />
-    <rect x="8.75" y="7" width="1.5" height="10" />
-    <rect x="17.75" y="5" width="1.5" height="10" />
-    <path d="M8.75 6.5 19.25 4.2v2.7L8.75 9.2Z" />
+    <rect x="2.2" y="9.5" width="2.4" height="5" rx="1.2" />
+    <rect x="6.5" y="6.5" width="2.4" height="11" rx="1.2" />
+    <rect x="10.8" y="4" width="2.4" height="16" rx="1.2" />
+    <rect x="15.1" y="6.5" width="2.4" height="11" rx="1.2" />
+    <rect x="19.4" y="9.5" width="2.4" height="5" rx="1.2" />
   </svg>
 );
 
